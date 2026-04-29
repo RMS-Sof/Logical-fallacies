@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logical Fallacies Explorer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f9f9f7;
+      color: #1a1a18;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 0.5rem; }
+    .subtitle { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+    .tab-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .tab {
+      padding: 6px 14px; border-radius: 999px; font-size: 13px;
+      cursor: pointer; border: 0.5px solid #ccc;
+      background: #fff; color: #666; transition: all .15s;
+    }
+    .tab.active { background: #eee; color: #111; border-color: #999; font-weight: 500; }
+    .tab:hover:not(.active) { background: #f0f0f0; }
+    .fallacy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+    .fallacy-card {
+      background: #fff; border: 0.5px solid #e0e0d8;
+      border-radius: 12px; padding: 14px 16px;
+      cursor: pointer; transition: border-color .15s;
+    }
+    .fallacy-card:hover { border-color: #aaa; }
+    .fallacy-card.selected { border-color: #999; border-width: 1px; background: #f5f5f0; }
+    .fallacy-name { font-size: 14px; font-weight: 500; color: #1a1a18; margin-bottom: 4px; }
+    .fallacy-tag { font-size: 11px; color: #999; }
+    .detail-panel {
+      background: #f5f5f0; border: 0.5px solid #e0e0d8;
+      border-radius: 12px; padding: 20px 24px;
+      margin-bottom: 1.5rem; min-height: 120px;
+    }
+    .detail-panel .name { font-size: 17px; font-weight: 500; color: #1a1a18; margin-bottom: 6px; }
+    .detail-panel .definition { font-size: 14px; color: #555; line-height: 1.6; margin-bottom: 14px; }
+    .example-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: #999; margin-bottom: 6px; }
+    .example-box {
+      font-size: 13px; color: #1a1a18; background: #fff;
+      border: 0.5px solid #e0e0d8; border-radius: 8px;
+      padding: 10px 14px; line-height: 1.6; margin-bottom: 10px; font-style: italic;
+    }
+    .why-box { font-size: 13px; color: #555; line-height: 1.6; }
+    .quiz-section {
+      border: 0.5px solid #e0e0d8; border-radius: 12px;
+      padding: 20px 24px; background: #fff;
+    }
+    .quiz-q { font-size: 14px; color: #1a1a18; line-height: 1.6; margin-bottom: 14px; font-style: italic; }
+    .quiz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .quiz-opt {
+      padding: 8px 12px; font-size: 13px; border-radius: 8px;
+      border: 0.5px solid #ccc; background: #fff;
+      color: #1a1a18; cursor: pointer; text-align: left; transition: all .15s;
+    }
+    .quiz-opt:hover { background: #f5f5f0; }
+    .quiz-opt.correct { background: #eafaf1; border-color: #6fcf97; color: #1a7a45; }
+    .quiz-opt.wrong { background: #fdecea; border-color: #e57373; color: #c0392b; }
+    .quiz-feedback { font-size: 13px; color: #555; line-height: 1.6; margin-bottom: 12px; }
+    .score-bar { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #666; margin-bottom: 14px; }
+    .score-num { font-size: 15px; font-weight: 500; color: #1a1a18; }
+    button.action-btn {
+      margin-top: 14px; font-size: 13px; padding: 7px 14px;
+      border-radius: 8px; border: 0.5px solid #ccc;
+      background: #fff; cursor: pointer; color: #333; transition: background .15s;
+    }
+    button.action-btn:hover { background: #f0f0f0; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .section-title { font-size: 15px; font-weight: 500; color: #1a1a18; }
+
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a18; color: #f0efe8; }
+      .tab { background: #2c2c2a; color: #aaa; border-color: #444; }
+      .tab.active { background: #3a3a38; color: #f0efe8; border-color: #777; }
+      .tab:hover:not(.active) { background: #333; }
+      .fallacy-card { background: #2c2c2a; border-color: #3a3a38; }
+      .fallacy-card.selected { background: #3a3a38; border-color: #666; }
+      .fallacy-name { color: #f0efe8; }
+      .detail-panel { background: #2c2c2a; border-color: #3a3a38; }
+      .detail-panel .name { color: #f0efe8; }
+      .detail-panel .definition { color: #bbb; }
+      .example-box { background: #1a1a18; border-color: #3a3a38; color: #f0efe8; }
+      .why-box { color: #bbb; }
+      .quiz-section { background: #2c2c2a; border-color: #3a3a38; }
+      .quiz-q { color: #f0efe8; }
+      .quiz-opt { background: #2c2c2a; border-color: #444; color: #f0efe8; }
+      .quiz-opt:hover { background: #3a3a38; }
+      .quiz-opt.correct { background: #1a3a28; border-color: #6fcf97; color: #6fcf97; }
+      .quiz-opt.wrong { background: #3a1a1a; border-color: #e57373; color: #e57373; }
+      .quiz-feedback { color: #bbb; }
+      .score-num { color: #f0efe8; }
+      button.action-btn { background: #2c2c2a; border-color: #444; color: #ddd; }
+      button.action-btn:hover { background: #3a3a38; }
+      .section-title { color: #f0efe8; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Logical fallacies</h1>
+<p class="subtitle">Browse 16 common fallacies, read examples, and quiz yourself.</p>
+
+<div class="tab-bar" id="tabs"></div>
+<div class="fallacy-grid" id="grid"></div>
+
+<div class="detail-panel" id="detail">
+  <p style="font-size:14px;color:#999;margin-top:20px;">Select a fallacy above to see its definition, an example, and why it fails.</p>
+</div>
+
+<div class="section-header">
+  <p class="section-title">Spot the fallacy</p>
+  <div class="score-bar">Score: <span class="score-num" id="score">0 / 0</span></div>
+</div>
+<div class="quiz-section" id="quiz"></div>
+
+<script>
+const fallacies = [
+  { name: "Ad hominem", cat: "Relevance", tag: "Attack the person", def: "Attacking the character or circumstances of the person making an argument rather than addressing the argument itself.", example: "\"You can't trust his climate research — he drives an SUV.\"", why: "The scientist's vehicle has no bearing on whether their data or methodology is sound." },
+  { name: "Straw man", cat: "Relevance", tag: "Distort the position", def: "Misrepresenting someone's argument to make it easier to attack, then refuting that distorted version.", example: "\"She said we should reduce military spending. So she wants to leave the country defenseless.\"", why: "Reducing spending isn't the same as eliminating defence entirely — a weaker version of the argument was attacked." },
+  { name: "Appeal to authority", cat: "Relevance", tag: "Wrong expert", def: "Using an authority figure's opinion as evidence in an argument, especially when they lack expertise in the relevant field.", example: "\"This actor says the vaccine is dangerous, so I believe it.\"", why: "Being famous doesn't confer medical expertise. The source of a claim isn't a substitute for evidence." },
+  { name: "Appeal to emotion", cat: "Relevance", tag: "Manipulate feelings", def: "Trying to win an argument by manipulating people's emotions rather than using logic or evidence.", example: "\"Think of the children! We must ban this book immediately.\"", why: "Emotional appeals aren't inherently invalid, but they can't replace evidence and reasoning." },
+  { name: "False dichotomy", cat: "Structure", tag: "Only two options", def: "Presenting a situation as if only two options exist, when in fact more alternatives are available.", example: "\"You're either with us or against us.\"", why: "Neutrality, partial agreement, and many other positions exist between full support and full opposition." },
+  { name: "Slippery slope", cat: "Structure", tag: "Inevitable chain", def: "Claiming that one event will inevitably lead to extreme consequences without providing evidence for the causal chain.", example: "\"If we allow gay marriage, next people will want to marry their pets.\"", why: "Each step in the chain requires evidence — the extreme conclusion doesn't follow automatically." },
+  { name: "Circular reasoning", cat: "Structure", tag: "Assumes conclusion", def: "When the conclusion of an argument is used as a premise — the argument goes in a circle without providing real support.", example: "\"The Bible is true because it says so in the Bible.\"", why: "The conclusion (Bible is true) can't be used to prove itself — external evidence is needed." },
+  { name: "Hasty generalization", cat: "Evidence", tag: "Too small a sample", def: "Drawing a broad conclusion from a small or unrepresentative sample.", example: "\"I met two rude people from that city — they're all unfriendly.\"", why: "Two encounters are far too few to generalise about an entire city's population." },
+  { name: "Post hoc", cat: "Evidence", tag: "Correlation ≠ cause", def: "Assuming that because one thing followed another, the first thing caused the second (post hoc ergo propter hoc).", example: "\"I wore my lucky socks and we won. The socks are the reason.\"", why: "Sequence doesn't establish causation — many other factors determine the outcome of a game." },
+  { name: "False equivalence", cat: "Evidence", tag: "Unequal comparison", def: "Treating two things as if they are equivalent when they are actually significantly different.", example: "\"Teaching evolution and creationism should get equal time — both are just theories.\"", why: "Scientific theory and everyday use of 'theory' differ greatly; the evidence bases are not equivalent." },
+  { name: "Appeal to nature", cat: "Evidence", tag: "Natural = good", def: "Arguing that something is good or right because it is natural, or bad because it is unnatural.", example: "\"Herbal remedies are better than medicine — they're completely natural.\"", why: "Natural substances can be harmful (arsenic, hemlock) and synthetic ones can be beneficial. Nature isn't a moral guide." },
+  { name: "Bandwagon", cat: "Relevance", tag: "Everyone does it", def: "Arguing that something is true or good simply because many people believe or do it.", example: "\"Millions of people believe in astrology, so there must be something to it.\"", why: "Popularity doesn't determine truth. Many widely held beliefs have been wrong throughout history." },
+  { name: "Tu quoque", cat: "Relevance", tag: "You do it too", def: "Deflecting criticism by pointing out that the critic is guilty of the same thing.", example: "\"You say I should exercise more? You never go to the gym!\"", why: "The critic's hypocrisy doesn't invalidate their point. The argument's validity is separate from the speaker's behavior." },
+  { name: "Burden shift", cat: "Structure", tag: "Prove the negative", def: "Claiming something is true until proven false, placing the burden of proof on those who disagree.", example: "\"Ghosts exist — prove they don't!\"", why: "The burden of proof lies with the one making a positive claim, not those who are skeptical of it." },
+  { name: "Equivocation", cat: "Language", tag: "Shifting meaning", def: "Using a word with multiple meanings in different senses within the same argument.", example: "\"The sign said fine for parking here. So I parked there — it's fine!\"", why: "'Fine' means both 'acceptable' and 'penalty'. Switching meanings mid-argument is deceptive." },
+  { name: "No true Scotsman", cat: "Language", tag: "Redefine to exclude", def: "Modifying the definition of a group to exclude counterexamples, protecting a generalization from refutation.", example: "\"No real fan would boo the team.\" / \"But I'm a fan and I booed.\" / \"Well, no true fan would.\"", why: "The definition is being manipulated to avoid refutation rather than engaging with the counterexample." },
+];
+
+const cats = ["All", ...new Set(fallacies.map(f => f.cat))];
+let activeCat = "All";
+let selectedIdx = null;
+let quizIdx = 0;
+let quizAnswered = false;
+let score = 0;
+let total = 0;
+const quizOrder = [...Array(fallacies.length).keys()].sort(() => Math.random() - .5);
+
+function filtered() {
+  return activeCat === "All" ? fallacies : fallacies.filter(f => f.cat === activeCat);
+}
+
+function renderTabs() {
+  document.getElementById("tabs").innerHTML = cats.map(c =>
+    `<div class="tab ${c === activeCat ? "active" : ""}" onclick="setTab('${c}')">${c}</div>`
+  ).join("");
+}
+
+function renderGrid() {
+  document.getElementById("grid").innerHTML = filtered().map(f => {
+    const fi = fallacies.indexOf(f);
+    return `<div class="fallacy-card ${fi === selectedIdx ? "selected" : ""}" onclick="selectFallacy(${fi})">
+      <div class="fallacy-name">${f.name}</div>
+      <div class="fallacy-tag">${f.tag}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderDetail() {
+  const panel = document.getElementById("detail");
+  if (selectedIdx === null) {
+    panel.innerHTML = `<p style="font-size:14px;color:#999;margin-top:20px;">Select a fallacy above to see its definition, an example, and why it fails.</p>`;
+    return;
+  }
+  const f = fallacies[selectedIdx];
+  panel.innerHTML = `
+    <div class="name">${f.name} <span style="font-size:12px;font-weight:400;color:#999;margin-left:6px;">${f.cat}</span></div>
+    <div class="definition">${f.def}</div>
+    <div class="example-label">Example</div>
+    <div class="example-box">${f.example}</div>
+    <div class="example-label">Why it fails</div>
+    <div class="why-box">${f.why}</div>
+  `;
+}
+
+function renderQuiz() {
+  const qi = quizOrder[quizIdx % quizOrder.length];
+  const correct = fallacies[qi];
+  const others = fallacies.filter((_, i) => i !== qi).sort(() => Math.random() - .5).slice(0, 3);
+  const opts = [correct, ...others].sort(() => Math.random() - .5);
+
+  document.getElementById("score").textContent = `${score} / ${total}`;
+  document.getElementById("quiz").innerHTML = `
+    <div class="example-label">Which fallacy is this?</div>
+    <div class="quiz-q">${correct.example}</div>
+    <div class="quiz-opts">
+      ${opts.map(o => `<button class="quiz-opt" onclick="answer(this,'${o.name.replace(/'/g,"\\'")}','${correct.name.replace(/'/g,"\\'")}')">${o.name}</button>`).join("")}
+    </div>
+    <div class="quiz-feedback" id="qfb"></div>
+    <button class="action-btn" id="next-btn" onclick="nextQ()" style="display:none;">Next question &rarr;</button>
+  `;
+}
+
+function answer(btn, chosen, correct) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  total++;
+  document.querySelectorAll(".quiz-opt").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correct) b.classList.add("correct");
+  });
+  const fb = document.getElementById("qfb");
+  if (chosen === correct) {
+    score++;
+    const f = fallacies.find(x => x.name === correct);
+    fb.innerHTML = `<strong style="color:#1a7a45">Correct!</strong> ${f.why}`;
+  } else {
+    btn.classList.add("wrong");
+    const f = fallacies.find(x => x.name === correct);
+    fb.innerHTML = `<strong style="color:#c0392b">Not quite.</strong> This is the <strong>${correct}</strong> fallacy. ${f.def}`;
+  }
+  document.getElementById("score").textContent = `${score} / ${total}`;
+  document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function nextQ() { quizIdx++; quizAnswered = false; renderQuiz(); }
+function setTab(cat) { activeCat = cat; selectedIdx = null; renderTabs(); renderGrid(); renderDetail(); }
+function selectFallacy(idx) { selectedIdx = idx; renderGrid(); renderDetail(); }
+
+renderTabs(); renderGrid(); renderDetail(); renderQuiz();
+</script>
+</body>
+</html>
